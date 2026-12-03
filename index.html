@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CIFRA//LAB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+  :root { --bg:#050507; --txt:#e6e6ea; --mut:#80808c; --acc:#06b6d4; --acc2:#10b981; --err:#f87171; --glass:rgba(17,17,20,.7); }
+  body.nasa { --acc:#8b5cf6; --acc2:#ef4444; }
+  body.special { --acc:#f59e0b; --acc2:#ec4899; }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--txt); font:14px/1.55 'JetBrains Mono','Fira Code',ui-monospace,Consolas,monospace;
+    padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom)); overflow-x:hidden;
+    background-image:radial-gradient(60vmax 40vmax at 85% -10%,color-mix(in srgb,var(--acc) 16%,transparent),transparent),
+    radial-gradient(50vmax 40vmax at -10% 110%,color-mix(in srgb,var(--acc2) 12%,transparent),transparent); background-attachment:fixed; transition:background-image .6s; }
+  main { max-width:1000px; margin:0 auto; }
+  .top-bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
+  h1 { font-size:1.25rem; margin:0; letter-spacing:.06em; background:linear-gradient(90deg,var(--acc),var(--acc2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .sub { color:var(--mut); margin:0 0 18px; }
+  .glass { position:relative; background:var(--glass); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); border-radius:14px; padding:16px; margin-bottom:14px; }
+  .glass::before { content:""; position:absolute; inset:0; border-radius:inherit; padding:1px; pointer-events:none;
+    background:linear-gradient(135deg,var(--acc),rgba(255,255,255,.06) 45%,var(--acc2)); opacity:.55;
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
+  .grid { display:grid; gap:14px; grid-template-columns:1fr; }
+  @media (min-width:820px) { .grid { grid-template-columns:320px 1fr; align-items:start; } }
+  .lbl { display:block; color:var(--mut); font-size:.78rem; margin:0 0 8px; }
+  .blk + .blk { margin-top:16px; }
+  .seg { display:flex; gap:8px; flex-wrap:wrap; }
+  .seg button { flex:1; min-width:64px; }
+  button { font:inherit; min-height:48px; padding:10px 14px; border-radius:10px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.03); color:var(--txt); cursor:pointer; transition:border-color .2s,color .2s,background .2s,transform .1s; touch-action:manipulation; }
+  button:hover:not(:disabled) { border-color:var(--acc); }
+  button:active:not(:disabled) { transform:scale(.97); }
+  button[aria-pressed="true"] { border-color:var(--acc); color:var(--acc); background:color-mix(in srgb,var(--acc) 10%,transparent); }
+  button.go { border-color:transparent; font-weight:700; color:#031014; background:linear-gradient(90deg,var(--acc),var(--acc2)); }
+  button:disabled { opacity:.35; cursor:not-allowed; }
+  :focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  textarea, input { width:100%; font:inherit; font-size:16px; padding:12px; background:rgba(0,0,0,.35); color:var(--txt); border:1px solid rgba(255,255,255,.12); border-radius:10px; transition:border-color .25s,box-shadow .25s; }
+  textarea:focus, input:focus { outline:none; border-color:var(--acc); box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent); }
+  textarea { resize:vertical; min-height:130px; }
+  .btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  @media (max-width:560px) { .btns { grid-template-columns:1fr; } }
+  .out { margin-top:4px; background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.1); border-radius:10px; padding:12px; min-height:3em; max-height:320px; overflow:auto; word-break:break-all; white-space:pre-wrap; }
+  .out.err { color:var(--err); border-color:var(--err); }
+  .eq { color:var(--acc); font-size:.82rem; margin-top:10px; min-height:1.3em; }
+  small { display:block; color:var(--mut); margin-top:10px; }
+  .hidden { display:none !important; }
+  .fade { animation:fade .35s ease both; }
+  @keyframes fade { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+  .matrix { display:grid; grid-template-columns:repeat(8,1fr); gap:3px; margin:12px 0; font-size:.7rem; color:var(--acc); opacity:.8; text-align:center; }
+  .matrix span { padding:3px 0; border:1px solid rgba(255,255,255,.07); border-radius:4px; }
+  body.glitch main { animation:glitch .75s steps(1); }
+  body.glitch main * { text-shadow:2px 0 #ef4444,-2px 0 #06b6d4; }
+  @keyframes glitch { 0%{transform:translate(0)} 10%{transform:translate(-6px,2px) skewX(4deg);filter:hue-rotate(90deg)} 20%{transform:translate(7px,-3px)}
+    30%{transform:translate(-4px,0) skewX(-5deg);filter:invert(.15)} 45%{transform:translate(5px,3px);filter:none} 60%{transform:translate(-8px,-2px) skewX(3deg);filter:hue-rotate(200deg)}
+    80%{transform:translate(3px,1px);filter:none} 100%{transform:none} }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <section id="welcome" class="glass fade">
+    <h1>CIFRA//LAB</h1>
+    <p class="sub">Laboratório de cifras matemáticas em níveis com suporte a maiúsculas, minúsculas, acentos e histórico dinâmico antifalhas.</p>
+    <button class="go" id="btnStart" style="width:100%">Iniciar</button>
+  </section>
+
+  <div id="app" class="hidden">
+    <div class="top-bar">
+      <div>
+        <h1 id="mainTitle">CIFRA//LAB</h1>
+        <p class="sub" id="mainSub" style="margin-bottom:0">Escolha modo, nível e acoplamento.</p>
+      </div>
+      <button id="btnResetRapido" style="min-height:auto; padding:8px 12px; font-size:0.75rem;">Limpar Tudo</button>
+    </div>
+    <div class="grid">
+      <aside class="glass">
+        <div class="blk"><span class="lbl">1 · Modo</span>
+          <div class="seg" id="segModo"><button data-v="enc" aria-pressed="true">Codificar</button><button data-v="dec" aria-pressed="false">Descodificar</button></div></div>
+        <div class="blk"><span class="lbl">2 · Nível</span>
+          <div class="seg" id="segNivel">
+            <button data-v="1" aria-pressed="true">1</button>
+            <button data-v="2" aria-pressed="false">2</button>
+            <button data-v="3" aria-pressed="false">3</button>
+            <button data-v="4" aria-pressed="false">4</button>
+            <button data-v="5" aria-pressed="false">5</button>
+            <button data-v="6" aria-pressed="false" style="font-size:0.75rem;">Modo Esp.</button>
+            <button data-v="nasa" aria-pressed="false">NASA</button>
+          </div>
+          <div class="eq" id="eq"></div></div>
+        <div class="blk" id="cardAcopl"><span class="lbl">3 · Acoplamento</span>
+          <div class="seg" id="segAcopl"><button data-v="iso" aria-pressed="true">Isolado</button><button data-v="cas" aria-pressed="false">Cascata</button></div></div>
+        <div class="blk"><label class="lbl" for="chave">Chave K (inteiro)</label><input id="chave" type="number" inputmode="numeric" min="0" step="1" value="7"></div>
+      </aside>
+      <section class="glass" id="io">
+        <label class="lbl" for="entrada" id="lblEntrada">Mensagem</label>
+        <textarea id="entrada" placeholder="Digite ou cole aqui (maiúsculas, minúsculas e acentos)"></textarea>
+        <div class="btns"><button class="go" id="btnAcao">Codificar</button><button id="btnLetrificar" disabled>Letrificar</button></div>
+        <span class="lbl" id="lblSaida" style="margin-top:16px">Resultado (números)</span>
+        <div class="out" id="saida"></div>
+        <div class="btns"><button id="btnCopiar" disabled>Copiar</button></div>
+        <small id="nota"></small>
+      </section>
+    </div>
+  </div>
+
+  <div id="nasa" class="hidden">
+    <h1>CIFRA//LAB · MODO NASA</h1>
+    <p class="sub">Painel administrativo. Cifra AES-256-GCM com chave derivada por PBKDF2 (600 000 iterações).</p>
+    <div class="grid">
+      <aside class="glass">
+        <span class="lbl">Núcleo de processamento</span>
+        <div class="matrix" id="mx"></div>
+        <label class="lbl" for="senha">Senha mestra (mín. 8 caracteres)</label>
+        <input id="senha" type="password" autocomplete="off">
+        <small>Sem a senha não há como recuperar a mensagem. Ela não é armazenada em lugar nenhum.</small>
+      </aside>
+      <section class="glass">
+        <label class="lbl" for="nEntrada">Mensagem crua ou cifrada</label>
+        <textarea id="nEntrada" placeholder="Qualquer texto, com acentos, espaços e símbolos"></textarea>
+        <div class="btns"><button class="go" id="nCifrar">Cifrar</button><button id="nDecifrar">Decifrar</button></div>
+        <span class="lbl" style="margin-top:16px">Resultado</span>
+        <div class="out" id="nSaida"></div>
+        <div class="btns"><button id="nCopiar" disabled>Copiar</button><button id="nSair">Sair do modo avançado</button></div>
+      </section>
+    </div>
+  </div>
+</main>
+<script>
+// ================= MOTOR =================
+const M1 = 9973, M2 = 104729, M3 = 131072, PQ = 1048573, W = 5;
+const mod = (a, m) => ((a % m) + m) % m;
+
+function mpow(b, e, m) {
+  b = BigInt(b); e = BigInt(e); m = BigInt(m);
+  let r = 1n; b %= m; if (b < 0n) b += m;
+  while (e > 0n) { if (e & 1n) r = r * b % m; b = b * b % m; e >>= 1n; }
+  return Number(r);
+}
+function inv(a, m) {
+  a = mod(a, m);
+  let r0 = m, r1 = a, t0 = 0, t1 = 1;
+  while (r1) { const q = Math.floor(r0 / r1); [r0, r1] = [r1, r0 - q * r1]; [t0, t1] = [t1, t0 - q * t1]; }
+  return mod(t0, m);
+}
+function rng(seed) {
+  let s = mod(seed, 2147483646) + 1;
+  return () => (s = (s * 48271) % 2147483647);
+}
+
+const CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZáàãâéêíóôõúçÁÀÃÂÉÊÍÓÔÕÚÇ0123456789 ";
+const CHAR_MAP = new Map([...CHARS].map((c, i) => [c, i + 1]));
+const REV_MAP = new Map([...CHARS].map((c, i) => [i + 1, c]));
+const BASE_RANGE = CHARS.length;
+
+function pre(text) {
+  const counts = {};
+  const out = [];
+  for (const ch of text) {
+    if (!CHAR_MAP.has(ch)) continue;
+    const baseVal = CHAR_MAP.get(ch);
+    const n = counts[ch] || 0;
+    counts[ch] = n + 1;
+    out.push(baseVal + (BASE_RANGE * n));
+  }
+  return out;
+}
+
+const post = xs => xs.map(x => {
+  const normalized = x - 1;
+  const baseIdx = mod(normalized, BASE_RANGE) + 1;
+  return REV_MAP.get(baseIdx) || '';
+}).join('');
+
+const NIVEIS = {
+  1: { eq: 'Y_i = (A·X_i + B + i) mod 9973',
+    enc: (a, K) => { const A = mod(K, M1 - 1) + 1, B = mod(K * 7 + 3, M1); return a.map((x, i) => mod(A * x + B + i, M1)); },
+    dec: (a, K) => { const A = mod(K, M1 - 1) + 1, B = mod(K * 7 + 3, M1), Ai = inv(A, M1); return a.map((y, i) => mod(Ai * (y - B - i), M1)); } },
+  2: { eq: 'Y_i = (X_i + K)^3 + C mod 104729',
+    enc: (a, K) => { const C = mod(K * 31 + 17, M2); return a.map(x => mod(mpow(x + K, 3, M2) + C, M2)); },
+    dec: (a, K) => { const C = mod(K * 31 + 17, M2), d = inv(3, M2 - 1); return a.map(y => mod(mpow(mod(y - C, M2), d, M2) - K, M2)); } },
+  3: { eq: 'Y_i = (X_i ⊕ (Y_{i-1}·P1)) + K·i  (mod 2^17)',
+    enc: (a, K) => { let prev = mod(K, M3); return a.map((x, i) => { const y = mod((x ^ ((prev * 40503) % M3)) + K * i, M3); prev = y; return y; }); },
+    dec: (a, K) => { let prev = mod(K, M3); return a.map((y, i) => { const x = mod(y - K * i, M3) ^ ((prev * 40503) % M3); prev = y; return x; }); } },
+  4: { eq: 'Y = (M·X + V) mod 1048573  (blocos de 3)',
+    enc: (a, K) => {
+      const { M, V } = hill(K);
+      const x = [a.length, ...a]; while (x.length % 3) x.push(0);
+      const out = [];
+      for (let i = 0; i < x.length; i += 3) for (let r = 0; r < 3; r++)
+        out.push(mod(M[r][0] * x[i] + M[r][1] * x[i + 1] + M[r][2] * x[i + 2] + V[r], PQ));
+      return out;
+    },
+    dec: (a, K) => {
+      const { Mi, V } = hill(K);
+      const out = [];
+      for (let i = 0; i < a.length; i += 3) {
+        const t = [0, 1, 2].map(r => mod(a[i + r] - V[r], PQ));
+        for (let r = 0; r < 3; r++) out.push(mod(Mi[r][0] * t[0] + Mi[r][1] * t[1] + Mi[r][2] * t[2], PQ));
+      }
+      return out.slice(1, 1 + out[0]);
+    } },
+  5: { eq: '4 rodadas: x⁻¹ → +chave → ×2^r → difusão',
+    enc: (a, K) => {
+      let x = a.slice(); const rk = roundKeys(K), n = x.length;
+      for (let r = 0; r < 4; r++) {
+        x = x.map(v => inv(v, PQ));
+        x = x.map(v => mod(v + rk[r], PQ));
+        x = x.map(v => mod(v * (1 << (r + 3)), PQ));
+        for (let j = 1; j < n; j++) x[j] = mod(x[j] + x[j - 1], PQ);
+        for (let j = n - 2; j >= 0; j--) x[j] = mod(x[j] + x[j + 1], PQ);
+      }
+      return x;
+    },
+    dec: (a, K) => {
+      let x = a.slice(); const rk = roundKeys(K), n = x.length;
+      for (let r = 3; r >= 0; r--) {
+        for (let j = 0; j <= n - 2; j++) x[j] = mod(x[j] - x[j + 1], PQ);
+        for (let j = n - 1; j >= 1; j--) x[j] = mod(x[j] - x[j - 1], PQ);
+        const ri = inv(1 << (r + 3), PQ);
+        x = x.map(v => mod(v * ri, PQ));
+        x = x.map(v => mod(v - rk[r], PQ));
+        x = x.map(v => inv(v, PQ));
+      }
+      return x;
+    } },
+  6: { eq: 'Y_i = ((A·X_i³ + B·X_i + K + i) mod P)',
+    enc: (a, K) => {
+      const A = mod(K + 3, PQ), B = mod(K * 5 + 7, PQ);
+      return a.map((x, i) => mod(mpow(x, 3, PQ) * A + x * B + K + i, PQ));
+    },
+    dec: (a, K) => {
+      const A = mod(K + 3, PQ), B = mod(K * 5 + 7, PQ), Ai = inv(A, PQ);
+      return a.map((y, i) => mod((y - K - i) * Ai, PQ));
+    }
+  }
+};
+
+function roundKeys(K) { const r = rng(K + 11); return [0, 1, 2, 3].map(() => r() % PQ); }
+function hill(K) {
+  const r = rng(K + 1), g = () => r() % PQ;
+  const a = g(), b = g(), c = g(), d = g(), e = g(), f = g();
+  const mul = (X, Y) => X.map(row => [0, 1, 2].map(j => mod(row[0] * Y[0][j] + row[1] * Y[1][j] + row[2] * Y[2][j], PQ)));
+  const L = [[1, 0, 0], [a, 1, 0], [b, c, 1]], U = [[1, d, e], [0, 1, f], [0, 0, 1]];
+  const Li = [[1, 0, 0], [mod(-a, PQ), 1, 0], [mod(a * c - b, PQ), mod(-c, PQ), 1]];
+  const Ui = [[1, mod(-d, PQ), mod(d * f - e, PQ)], [0, 1, mod(-f, PQ)], [0, 0, 1]];
+  return { M: mul(L, U), Mi: mul(Ui, Li), V: [g(), g(), g()] };
+}
+
+const cadeia = (nivel, cascata) => {
+  if (nivel === 6 || nivel === 'nasa') return [nivel];
+  return cascata && nivel > 1 ? Array.from({ length: nivel }, (_, i) => i + 1) : [nivel];
+};
+
+function codificar(texto, nivel, cascata, K) {
+  let x = pre(texto);
+  if (x.length === 0) throw new Error('Digite caracteres válidos suportados pelo dicionário.');
+  for (const n of cadeia(nivel, cascata)) x = NIVEIS[n].enc(x, K);
+  return x;
+}
+function descodificar(nums, nivel, cascata, K) {
+  let x = nums;
+  for (const n of cadeia(nivel, cascata).reverse()) x = NIVEIS[n].dec(x, K);
+  return post(x);
+}
+
+function letrificar(nums) {
+  return nums.map(v => { let s = ''; for (let i = 0; i < W; i++) { s = String.fromCharCode(65 + v % 26) + s; v = Math.floor(v / 26); } return s; }).join('');
+}
+function lerEntrada(txt) {
+  if (/\d/.test(txt)) return txt.split(/[^0-9]+/).filter(Boolean).map(Number);
+  const s = txt.toUpperCase().replace(/[^A-Z]/g, '');
+  if (!s.length || s.length % W) throw new Error('Texto letrificado inválido: o tamanho deve ser múltiplo de ' + W + '.');
+  const out = [];
+  for (let i = 0; i < s.length; i += W) { let v = 0; for (let j = 0; j < W; j++) v = v * 26 + (s.charCodeAt(i + j) - 65); out.push(v); }
+  return out;
+}
+
+const BL = 300;
+const tick = () => new Promise(r => setTimeout(r));
+
+async function codificarLongo(texto, nivel, casc, K) {
+  const out = [];
+  for (let i = 0, b = 0; i < texto.length; i += BL, b++) {
+    const bloco = codificar(texto.slice(i, i + BL), nivel, casc, K + b * 7919);
+    for (const v of bloco) out.push(v);
+    if (b % 20 === 19) await tick();
+  }
+  return out;
+}
+
+async function descodificarLongo(nums, nivel, casc, K) {
+  const B = cadeia(nivel, casc).includes(4) ? Math.ceil((BL + 1) / 3) * 3 : BL;
+  let r = '';
+  for (let i = 0, b = 0; i < nums.length; i += B, b++) {
+    r += descodificar(nums.slice(i, i + B), nivel, casc, K + b * 7919);
+    if (b % 20 === 19) await tick();
+  }
+  return r;
+}
+
+// ================= MODO NASA (AES-256-GCM) =================
+const toB64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+const fromB64 = b => Uint8Array.from(atob(b.replace(/\s+/g, '')), c => c.charCodeAt(0));
+async function chaveAES(senha, salt) {
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function nasaCifrar(txt, senha) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await chaveAES(senha, salt), new TextEncoder().encode(txt)));
+  const o = new Uint8Array(28 + ct.length); o.set(salt); o.set(iv, 16); o.set(ct, 28);
+  return toB64(o);
+}
+async function nasaDecifrar(b64, senha) {
+  const o = fromB64(b64);
+  if (o.length < 45) throw new Error('Texto cifrado inválido.');
+  try {
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: o.slice(16, 28) }, await chaveAES(senha, o.slice(0, 16)), o.slice(28));
+    return new TextDecoder().decode(pt);
+  } catch (e) { throw new Error('Senha incorreta ou dados alterados.'); }
+}
+
+// ================= INTERFACE =================
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const est = { modo: 'enc', nivel: 1, acopl: 'iso', nums: [] };
+
+  const seg = (id, chave, cb) => $(id).addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $(id).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    est[chave] = (chave === 'nivel' && b.dataset.v !== 'nasa') ? +b.dataset.v : b.dataset.v; 
+    
+    $('entrada').value = '';
+    $('saida').textContent = '';
+    $('entrada').focus();
+    
+    cb();
+  });
+  
+  const mostrar = (el, txt, erro) => { el.textContent = txt; el.classList.toggle('err', !!erro); };
+  const animar = el => { el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade'); };
+
+  function atualizarIndicadorVisual() {
+    const isNasa = est.nivel === 'nasa';
+    const isSpecial = est.nivel === 6;
+    
+    document.body.classList.toggle('nasa', isNasa);
+    document.body.classList.toggle('special', isSpecial);
+
+    if (isNasa) {
+      $('mainTitle').textContent = 'CIFRA//LAB · [MODO NASA]';
+      $('mainSub').textContent = 'Segurança máxima AES-256-GCM ativada.';
+    } else if (isSpecial) {
+      $('mainTitle').textContent = 'CIFRA//LAB · [MODO ESPECIAL]';
+      $('mainSub').textContent = 'Super-equação híbrida avançada em execução.';
+    } else {
+      $('mainTitle').textContent = 'CIFRA//LAB';
+      $('mainSub').textContent = 'Escolha modo, nível e acoplamento.';
+    }
+  }
+
+  function atualizar() {
+    if (est.nivel === 'nasa') { ativarNasa(); return; }
+    if (est.nivel === 6) { ativarEspecial(); return; }
+    
+    document.body.classList.remove('nasa', 'special');
+    atualizarIndicadorVisual();
+    const enc = est.modo === 'enc';
+    $('eq').textContent = NIVEIS[est.nivel].eq;
+    $('cardAcopl').classList.toggle('hidden', est.nivel === 1 || est.nivel === 6);
+    $('btnAcao').textContent = enc ? 'Codificar' : 'Descodificar';
+    $('lblEntrada').textContent = enc ? 'Mensagem' : 'Números ou texto letrificado';
+    $('btnLetrificar').classList.toggle('hidden', !enc);
+    $('btnAcao').parentElement.style.gridTemplateColumns = enc ? '' : '1fr';
+    $('lblSaida').textContent = enc ? 'Resultado (números)' : 'Mensagem descodificada';
+    mostrar($('saida'), '', false); $('nota').textContent = '';
+    $('btnLetrificar').disabled = true; $('btnCopiar').disabled = true;
+    animar($('io'));
+  }
+
+  seg('segModo', 'modo', atualizar); 
+  seg('segNivel', 'nivel', atualizar); 
+  seg('segAcopl', 'acopl', () => {});
+
+  $('btnResetRapido').onclick = () => {
+    $('entrada').value = '';
+    $('saida').textContent = '';
+    $('nota').textContent = '';
+    $('btnLetrificar').disabled = true;
+    $('btnCopiar').disabled = true;
+    $('entrada').focus();
+  };
+
+  $('btnStart').onclick = () => { $('welcome').classList.add('hidden'); $('app').classList.remove('hidden'); animar($('app')); atualizar(); };
+
+  const scramble = (el, final) => {
+    if (reduz || final.length > 6000) { el.textContent = final; return; }
+    const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', N = 28; let f = 0;
+    const t = setInterval(() => {
+      f++; const k = Math.floor(final.length * f / N); let s = final.slice(0, k);
+      for (let i = k; i < final.length; i++) s += A[Math.random() * A.length | 0];
+      el.textContent = f >= N ? final : s; if (f >= N) clearInterval(t);
+    }, 32);
+  };
+
+  $('btnAcao').onclick = async () => {
+    const K = Math.abs(parseInt($('chave').value, 10)) || 0, casc = est.acopl === 'cas' && est.nivel > 1;
+    $('btnAcao').disabled = true;
+    try {
+      if (est.modo === 'enc') {
+        est.nums = await codificarLongo($('entrada').value, est.nivel, casc, K);
+        mostrar($('saida'), est.nums.join(' '), false); $('btnLetrificar').disabled = false;
+        $('nota').textContent = est.nivel === 6 ? 'Modo Especial Híbrido processado com sucesso.' : 'Processamento concluído com sucesso.';
+      } else {
+        mostrar($('saida'), await descodificarLongo(lerEntrada($('entrada').value), est.nivel, casc, K), false);
+        $('nota').textContent = 'Processamento concluído com sucesso.';
+      }
+      $('btnCopiar').disabled = false;
+    } catch (e) { mostrar($('saida'), e.message, true); $('btnCopiar').disabled = true; }
+    $('btnAcao').disabled = false;
+  };
+
+  $('btnLetrificar').onclick = () => { $('lblSaida').textContent = 'Resultado (letrificado)'; scramble($('saida'), letrificar(est.nums)); };
+  
+  const copiar = (btn, el) => async () => {
+    try { await navigator.clipboard.writeText(el.textContent); btn.textContent = 'Copiado'; } catch (e) { btn.textContent = 'Falhou'; }
+    setTimeout(() => { btn.textContent = 'Copiar'; }, 1500);
+  };
+  $('btnCopiar').onclick = copiar($('btnCopiar'), $('saida'));
+
+  // ---- Modo Especial (Nível 6) com animação e estilo próprio ----
+  function ativarEspecial() {
+    atualizarIndicadorVisual();
+    document.body.classList.add('glitch');
+    setTimeout(() => {
+      document.body.classList.add('special');
+    }, 350);
+    setTimeout(() => document.body.classList.remove('glitch'), 800);
+  }
+
+  // ---- Modo NASA ----
+  let mxTimer;
+  const hex = () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0').toUpperCase();
+  function ativarNasa() {
+    atualizarIndicadorVisual();
+    document.body.classList.add('glitch');
+    setTimeout(() => {
+      document.body.classList.add('nasa'); $('app').classList.add('hidden'); $('nasa').classList.remove('hidden'); animar($('nasa'));
+      $('mx').innerHTML = '<span></span>'.repeat(64);
+      mxTimer = setInterval(() => $('mx').querySelectorAll('span').forEach(s => { s.textContent = hex(); }), 140);
+    }, 350);
+    setTimeout(() => document.body.classList.remove('glitch'), 800);
+  }
+
+  $('nSair').onclick = () => {
+    clearInterval(mxTimer); document.body.classList.remove('nasa', 'special'); $('nasa').classList.add('hidden');
+    $('app').classList.remove('hidden'); est.nivel = 1;
+    document.querySelectorAll('#segNivel button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === '1'));
+    $('entrada').value = ''; atualizar();
+  };
+
+  const nasaRun = fn => async () => {
+    if (!window.isSecureContext || !crypto.subtle) return mostrar($('nSaida'), 'Este navegador só libera criptografia em páginas seguras (https ou localhost).', true);
+    const senha = $('senha').value;
+    if (senha.length < 8) return mostrar($('nSaida'), 'A senha precisa ter ao menos 8 caracteres.', true);
+    if (!$('nEntrada').value) return mostrar($('nSaida'), 'Digite uma mensagem.', true);
+    $('nCifrar').disabled = $('nDecifrar').disabled = true; mostrar($('nSaida'), 'Processando…', false); await tick();
+    try { mostrar($('nSaida'), await fn($('nEntrada').value, senha), false); $('nCopiar').disabled = false; }
+    catch (e) { mostrar($('nSaida'), e.message, true); }
+    $('nCifrar').disabled = $('nDecifrar').disabled = false;
+  };
+  $('nCifrar').onclick = nasaRun(nasaCifrar); $('nDecifrar').onclick = nasaRun(nasaDecifrar);
+  $('nCopiar').onclick = copiar($('nCopiar'), $('nSaida'));
+}
+</script>
+</body>
+</html>
